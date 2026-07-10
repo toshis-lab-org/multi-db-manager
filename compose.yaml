@@ -1,0 +1,85 @@
+services:
+  http:
+    image: nginx:stable-trixie
+    ports:
+      - "8012:80"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - frontend
+      - backend
+
+  frontend:
+    image: node:24-trixie
+    tty: true
+    user: node
+    working_dir: /opt/app
+    volumes:
+      - ./frontend:/opt/app
+      - ./docker/frontend/home:/home/node
+    environment:
+      VITE_API_BASE_URL: /api
+    command: sh -lc "npm install && npm run dev"
+
+  backend:
+    image: golang:1.26-trixie
+    tty: true
+    working_dir: /opt/app
+    volumes:
+      - ./backend:/opt/app
+      - ./dist:/dist
+      - ./:/workspace
+    environment:
+      APP_HTTP_ADDR: :3000
+      APP_INTERNAL_DB_DSN: /opt/app/data/app.db
+      APP_CONFIG_PATH: /workspace/config.json
+      PATH: /usr/local/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    command: sh -c "/usr/local/go/bin/go mod download && /usr/local/go/bin/go run ./cmd/server"
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: app
+      MYSQL_USER: app
+      MYSQL_PASSWORD: password
+    ports:
+      - "13306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+  postgres:
+    image: postgres:18-trixie
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: password
+    ports:
+      - "15432:5432"
+    volumes:
+      - postgres18-data:/var/lib/postgresql
+
+  redis:
+    image: redis:8.8.0-trixie
+    command: redis-server --appendonly yes --requirepass password
+    ports:
+      - "16379:6379"
+    volumes:
+      - redis-data:/data
+
+  mongodb:
+    image: mongo:8.2.9
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: password
+      MONGO_INITDB_DATABASE: app
+    ports:
+      - "17017:27017"
+    volumes:
+      - mongodb-data:/data/db
+
+volumes:
+  mysql-data:
+  postgres18-data:
+  redis-data:
+  mongodb-data:

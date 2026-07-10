@@ -1,0 +1,46 @@
+{
+  "datasources": [
+    {
+      "id": 1,
+      "name": "MySQL Sample",
+      "driver": "mysql",
+      "host": "mysql",
+      "port": 3306,
+      "database": "app",
+      "username": "app",
+      "password": "password"
+    },
+    {
+      "id": 2,
+      "name": "PostgreSQL Sample",
+      "driver": "postgresql",
+      "host": "postgres",
+      "port": 5432,
+      "database": "app",
+      "username": "app",
+      "password": "password"
+    },
+    {
+      "id": 3,
+      "name": "MongoDB Sample",
+      "driver": "mongodb",
+      "host": "mongodb",
+      "port": 27017,
+      "database": "app",
+      "username": "root",
+      "password": "password"
+    },
+    {
+      "id": 4,
+      "name": "Redis Sample",
+      "driver": "redis",
+      "host": "redis",
+      "port": 6379,
+      "database": "0",
+      "username": "",
+      "password": "password"
+    }
+  ],
+  "language": "ja",
+  "theme": "light"
+}
