@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multi DB Manager 総合仕様書</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f7f8fa;
+      --surface: #fff;
+      --text: #20242b;
+      --muted: #697386;
+      --border: #dfe3e8;
+      --accent: #2563eb;
+      --accent-soft: #e8f0ff;
+      --ok: #147d4f;
+      --warn: #9a6700;
+      --code: #f1f3f5;
+      --shadow: 0 8px 24px rgb(20 30 50 / 8%);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #11151b;
+        --surface: #191f27;
+        --text: #edf1f7;
+        --muted: #a9b2c1;
+        --border: #323b48;
+        --accent: #7cabff;
+        --accent-soft: #1d3152;
+        --ok: #5dd39e;
+        --warn: #e8bd68;
+        --code: #10151c;
+        --shadow: none;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", sans-serif;
+      line-height: 1.75;
+    }
+    a { color: var(--accent); }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    code { background: var(--code); padding: .12rem .35rem; border-radius: 4px; }
+    pre { overflow: auto; background: var(--code); padding: 1rem; border-radius: 8px; }
+    pre code { padding: 0; }
+    .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 100vh; }
+    nav {
+      position: sticky; top: 0; height: 100vh; overflow: auto;
+      padding: 1.5rem; background: var(--surface); border-right: 1px solid var(--border);
+    }
+    nav strong { display: block; margin-bottom: 1rem; font-size: 1.1rem; }
+    nav a { display: block; padding: .33rem .55rem; color: var(--muted); text-decoration: none; border-radius: 5px; }
+    nav a:hover { color: var(--text); background: var(--accent-soft); }
+    main { width: min(1100px, 100%); padding: 3rem clamp(1.25rem, 4vw, 4rem) 6rem; }
+    header { margin-bottom: 3rem; }
+    h1 { margin: 0 0 .5rem; font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.15; }
+    h2 { margin: 3.5rem 0 1rem; padding-bottom: .45rem; border-bottom: 1px solid var(--border); }
+    h3 { margin-top: 2rem; }
+    table { width: 100%; border-collapse: collapse; display: block; overflow-x: auto; }
+    th, td { min-width: 8rem; padding: .65rem .75rem; text-align: left; vertical-align: top; border: 1px solid var(--border); }
+    th { background: var(--accent-soft); }
+    .lead { max-width: 780px; color: var(--muted); font-size: 1.08rem; }
+    .meta { color: var(--muted); font-size: .9rem; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; }
+    .card { padding: 1rem 1.1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); }
+    .card h3 { margin: 0 0 .5rem; }
+    .note { padding: .9rem 1rem; background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 4px; }
+    .status-ok { color: var(--ok); font-weight: 650; }
+    .status-warn { color: var(--warn); font-weight: 650; }
+    .tag { display: inline-block; margin: .12rem; padding: .08rem .5rem; border: 1px solid var(--border); border-radius: 999px; font-size: .85rem; }
+    footer { margin-top: 5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); color: var(--muted); }
+    @media (max-width: 820px) {
+      .layout { display: block; }
+      nav { position: static; width: auto; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+      nav .links { columns: 2; }
+      main { padding-top: 2rem; }
+    }
+    @media print {
+      nav { display: none; }
+      .layout { display: block; }
+      main { max-width: none; padding: 0; }
+      .card { box-shadow: none; break-inside: avoid; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <nav aria-label="目次">
+    <strong>Multi DB Manager</strong>
+    <div class="links">
+      <a href="#overview">1. 概要</a>
+      <a href="#architecture">2. システム構成</a>
+      <a href="#domain">3. 共通モデル</a>
+      <a href="#support">4. DB対応状況</a>
+      <a href="#datasources">5. データソース管理</a>
+      <a href="#summary">6. サマリタブ</a>
+      <a href="#console">7. コンソールタブ</a>
+      <a href="#data">8. データタブ</a>
+      <a href="#structure">9. 構造タブ</a>
+      <a href="#er">10. ER図タブ</a>
+      <a href="#ui">11. 共通UI</a>
+      <a href="#api">12. API一覧</a>
+      <a href="#security">13. 非機能・安全性</a>
+      <a href="#future">14. 未対応・将来計画</a>
+      <a href="#development">15. 開発・検証</a>
+    </div>
+  </nav>
+
+  <main>
+    <header>
+      <p class="meta">総合仕様書 / SPEC統合版</p>
+      <h1>Multi DB Manager</h1>
+      <p class="lead">Goで接続可能な複数種類のデータベースを、単一のWeb UIから管理・閲覧するための開発用マネージャー。</p>
+      <p class="meta">本書はワークスペース直下の <code>SPEC/*.md</code> を横断的に再構成したものです。詳細判断では原典の各仕様を優先します。</p>
+    </header>
+
+    <section id="overview">
+      <h2>1. 概要</h2>
+      <p>接続先DBの登録・更新・削除・接続テストを行い、サマリ、コンソール、データ、構造、ER図の各画面から情報を確認する。DB製品ごとの差は、共通の <code>DataObject</code>、<code>DataShape</code>、capabilityを使って可能な範囲で吸収する。</p>
+      <div class="cards">
+        <article class="card"><h3>対象DB</h3><span class="tag">MySQL</span><span class="tag">PostgreSQL</span><span class="tag">SQLite</span><span class="tag">MongoDB</span><span class="tag">Redis</span></article>
+        <article class="card"><h3>配布形式</h3><p>SvelteKitのSPA静的ファイルをGoの <code>embed.FS</code> に含めた単一バイナリ。</p></article>
+        <article class="card"><h3>設計</h3><p>DDD、Clean Architecture、適用可能な範囲でフィーチャーパターンを採用。</p></article>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <h2>2. システム構成</h2>
+      <table><thead><tr><th>領域</th><th>技術・方針</th></tr></thead><tbody>
+        <tr><td>フロントエンド</td><td>TypeScript、SvelteKit、shadcn-svelte、SPA、Vite（開発ポート5173）、adapter-static</td></tr>
+        <tr><td>バックエンド</td><td>Go、Echo、uber-go/fx、API prefix <code>/api</code>、開発ポート8080（Composeでは3000）</td></tr>
+        <tr><td>設定</td><td><code>config.json</code> にデータソース、言語、テーマを保存</td></tr>
+        <tr><td>内部データ</td><td>GORM + <code>github.com/glebarez/sqlite</code> に保存済みクエリ等を保存</td></tr>
+        <tr><td>開発入口</td><td>nginxの8012番ポート。<code>/</code> をfrontendへ、<code>/api</code> をbackendへ転送</td></tr>
+      </tbody></table>
+      <h3>主なバックエンド層</h3>
+      <pre><code>backend/cmd/server
+backend/internal/bootstrap
+backend/internal/domain/datasource
+backend/internal/usecase/datasource
+backend/internal/infrastructure/persistence/datasource
+backend/internal/interface/http/datasource
+backend/internal/infrastructure/static</code></pre>
+    </section>
+
+    <section id="domain">
+      <h2>3. 共通ドメインモデル</h2>
+      <h3>DataObject</h3>
+      <p>DB内ナビゲーション用の共通オブジェクト。<code>namespace</code>、<code>schema</code>、<code>name</code>、<code>kind</code>、<code>type</code>、<code>displayName</code>、<code>labels</code> を持つ。kindはtable、view、collection、document、key、hash、bucket、keyspace、index等を想定する。</p>
+      <h3>DataShape</h3>
+      <p>バックエンドから得られるデータの形を表し、フロントエンドが表示コンポーネントを選ぶ基準にする。</p>
+      <ul><li><code>tabular</code>: 行・列</li><li><code>document</code>: JSON-like document</li><li><code>keyValue</code>: key-value</li><li><code>stream</code>: stream / log</li><li><code>graph</code>: graph</li><li><code>timeSeries</code>: 時系列</li></ul>
+      <h3>ObjectDataResult</h3>
+      <p>ページング有無に依存しないデータ取得結果。旧称 <code>ObjectDataPage</code> は使用しない。shape、fields/columns、rows、pageSize、offset、pagingStrategy、sort情報、前後移動可否、cursorを持つ。</p>
+      <h3>ObjectStructure</h3>
+      <p>object、fields、columns、indexes、keys、capabilitiesを持つ。互換性のため、現状のレスポンスは <code>fields</code> と <code>columns</code> に同じ構造配列を返す。</p>
+    </section>
+
+    <section id="support">
+      <h2>4. DB対応状況</h2>
+      <table><thead><tr><th>driver</th><th>種別</th><th>一覧</th><th>構造</th><th>データ</th><th>コンソール</th><th>ER図</th></tr></thead><tbody>
+        <tr><td>mysql</td><td>relational</td><td>table / view</td><td class="status-ok">対応</td><td>tabular</td><td>SQL</td><td class="status-ok">対応</td></tr>
+        <tr><td>postgresql</td><td>relational</td><td>table / view</td><td class="status-ok">対応</td><td>tabular</td><td>SQL</td><td class="status-ok">対応</td></tr>
+        <tr><td>sqlite</td><td>relational</td><td>table / view</td><td class="status-ok">対応</td><td>tabular</td><td>SQL / PRAGMA</td><td class="status-ok">対応</td></tr>
+        <tr><td>mongodb</td><td>document</td><td>collection</td><td>サンプル推定</td><td>document</td><td>JSONコマンド</td><td>非表示</td></tr>
+        <tr><td>redis</td><td>keyValue</td><td>専用Key Browser</td><td>対象外</td><td>key detail</td><td class="status-warn">未対応</td><td>非表示</td></tr>
+      </tbody></table>
+      <p class="note">Redisは大量keyを通常のナビゲーションへ並べない。<code>data-objects</code> は空配列を返し、データタブの専用Key Browserで検索する。</p>
+    </section>
+
+    <section id="datasources">
+      <h2>5. データソース管理</h2>
+      <p>外部DB接続先を登録、更新、削除、選択する。共通入力はname、driver、host、port、database、username、password。SQLiteではdatabaseをファイルパス、RedisではDB番号（既定0）として扱う。</p>
+      <h3>設定ファイル</h3>
+      <pre><code>{
+  "datasources": [{
+    "id": 0,
+    "name": "mysql",
+    "driver": "mysql",
+    "host": "mysql",
+    "port": 3306,
+    "database": "app",
+    "username": "app",
+    "password": "password"
+  }],
+  "language": "en",
+  "theme": "light"
+}</code></pre>
+      <ul>
+        <li><code>id</code> と <code>port</code> はJSON上で数値または文字列を許容し、API responseでは文字列として扱う。</li>
+        <li>languageは <code>ja</code> / <code>en</code>、themeは <code>light</code> / <code>dark</code>。</li>
+        <li>設定パスは <code>APP_CONFIG_PATH</code>。未指定時は <code>config.json</code>。</li>
+      </ul>
+      <h3>タブ管理</h3>
+      <p>データソースを開くとワークスペース上のタブになる。共通内部タブは「サマリ」「コンソール」「データ」「構造」。ER図はMySQL、PostgreSQL、SQLiteだけに表示する。タブを閉じても接続設定は削除しない。</p>
+    </section>
+
+    <section id="summary">
+      <h2>6. サマリタブ</h2>
+      <p>基本情報、設定情報、リソース情報を確認する補助画面。権限不足、機能無効、未対応で取得できない項目は、そのカードまたは項目のみ非表示にし、タブ全体をエラーにしない。</p>
+      <p>共通項目はdriver、name、database、current user、server version、server time。API responseの任意 <code>sections</code> でDB固有の設定・リソース情報を表示する。カードは概ね320×240px、内容部分はスクロール可能とする。</p>
+      <div class="cards">
+        <article class="card"><h3>MySQL</h3><p>charset、collation、sql_mode、storage engine、isolation、connections、InnoDB buffer pool等。</p></article>
+        <article class="card"><h3>PostgreSQL</h3><p>shared_buffers、work_mem、effective_cache_size、connections等。</p></article>
+        <article class="card"><h3>MongoDB</h3><p>serverStatus由来のmemory、connections、WiredTiger cache等。</p></article>
+        <article class="card"><h3>SQLite</h3><p>version、DB file、PRAGMA、page情報、推定サイズ、table/view数等。</p></article>
+      </div>
+    </section>
+
+    <section id="console">
+      <h2>7. コンソールタブ</h2>
+      <p>CodeMirrorベースの <code>SqlEditor</code> でクエリを実行する。RDBMS / SQLiteはセミコロン区切りのstatementをフロント側で分割して順次実行し、MongoDBはエディタ全体を1つのJSONコマンドとして扱う。実行結果はresult tabとして追加する。</p>
+      <ul>
+        <li>バックエンドtimeout: 30秒</li><li>結果セット上限: 1000行</li>
+        <li>履歴: データソースタブ単位でlocalStorageへ最大50件</li>
+        <li>エディタ本文: データソースタブ単位で保存・復元</li>
+        <li>保存済みクエリ: 内部DBへデータソースID、名前、本文、作成・更新日時を保存</li>
+      </ul>
+      <h3>MongoDB operation</h3>
+      <p><code>find</code>、<code>findOne</code>、<code>count</code>、<code>aggregate</code>、<code>insertOne</code>、<code>updateOne</code>、<code>updateMany</code>、<code>deleteOne</code>、<code>deleteMany</code>。MongoDB Extended JSONを許容する。</p>
+      <p class="note"><span class="status-warn">未対応:</span> read-only mode、サーバー側実行履歴、requestごとのtimeout・最大件数指定。</p>
+    </section>
+
+    <section id="data">
+      <h2>8. データタブ</h2>
+      <p>左ペインでDataObjectを選択し、右ペインにオブジェクト別タブを作ってデータを表示する。取得APIのpageSizeは既定50、最大500。sortDirectionはasc / desc / 空、directionはnext / previous / 空を許容する。</p>
+      <h3>RDBMS / SQLite</h3><p>共通Gridでtabular表示する。offset pagingを基本とし、列クリックで昇順・降順・解除を切り替える。</p>
+      <h3>MongoDB</h3><p>トップレベルフィールドを左のGridへ、選択documentのJSONを右へ表示する。中央ラインはドラッグで調整可能。セルクリックや矢印キーで選択行が変わるとJSONも即時更新する。cursor pagingを優先する。</p>
+      <h3>Redis Key Browser</h3>
+      <ul>
+        <li>初期一覧は取得せず、検索時だけ実行。<code>KEYS</code> は使わず <code>SCAN</code> を使う。</li>
+        <li>検索: exact / prefix / contains / suffix / pattern。exactは直接lookup。</li>
+        <li>ページサイズ: 100 / 500 / 1000、SCAN countはpageSize × 5。</li>
+        <li>timeout: 既定3000ms、最小500ms、最大30000ms。timeout時は部分結果と警告を返す。</li>
+        <li>一覧: key、type、TTL、memory usage。詳細: type、TTL、memory usage、value。</li>
+        <li>string / hash / list / set / zset / streamに対応。value previewは最大200要素。</li>
+      </ul>
+      <p>データ編集は将来対応。read-only modeと更新権限を考慮して設計する。</p>
+    </section>
+
+    <section id="structure">
+      <h2>9. 構造タブ</h2>
+      <p>左ペインにデータタブと共通のDataObjectナビゲーション、右ペインにObjectStructureの詳細を表示する。現状のkindはtable、view、collection。</p>
+      <h3>RDBMS / SQLite</h3><p>カラム、インデックス、キーを表示する。SQLiteでは <code>sqlite_schema</code> と各種PRAGMA（table_xinfo、index_list、index_info、foreign_key_list）を利用する。</p>
+      <h3>MongoDB</h3><p>サンプルdocumentからdot path単位でフィールドを推定し、親子ツリーとして表示する。列はフィールド、型、Path、Index、NULLを基本とする。固定スキーマではなく、サンプル件数や権限による不完全な推定であることを明示する。</p>
+      <h3>Capabilities</h3><p>supportsFields、supportsIndexes、supportsKeys、supportsSchemaInference、supportsCursorPaging、supportsOffsetPaging等を参照し、未対応情報を無理に表示しない。Redisは構造取得対象外。</p>
+    </section>
+
+    <section id="er">
+      <h2>10. ER図タブ</h2>
+      <p>MySQL、PostgreSQL、SQLiteを対象に、Svelte FlowとelkjsでFKベースのER図を表示する。MongoDB / Redis等ではタブ自体を表示しない。</p>
+      <ol>
+        <li><code>data-objects</code> からテーブル一覧を取得する。</li>
+        <li>各テーブルのObjectStructureを取得し、columnsからノードを作る。</li>
+        <li>primary情報から主キー、<code>keys[].referencedObject</code> から外部キーエッジを構成する。</li>
+        <li>elkjsで自動配置し、Svelte Flowでズーム、パン、ノード移動、ミニマップを提供する。</li>
+      </ol>
+      <p>一部の構造取得が失敗しても、取得済みテーブルのみで表示する。大量テーブル向けには表示対象の絞り込みを用意する。</p>
+    </section>
+
+    <section id="ui">
+      <h2>11. 共通UI</h2>
+      <h3>Grid</h3>
+      <p><code>@toshis-lab/svelte-ui/Grid</code> として参照するプロジェクト内の汎用Grid。ツリー、展開・折りたたみ、行・セル選択、矢印キー移動、ソート、列幅調整、内容幅フィット、横スクロール、ヘッダ同期を提供する。</p>
+      <p>sortModeは <code>none</code>（既定）、<code>client</code>、<code>server</code>。データタブはserver、構造タブ等はclientを利用できる。ArrowLeft / Rightはツリー列の折りたたみ・展開を優先し、Enter / Spaceでセルを選択する。</p>
+      <h3>Toast</h3>
+      <p>timeout、部分結果、軽い成功通知、継続可能な簡易エラーは右上Toastで通知する。主要コンテンツの取得失敗、継続不能な権限・接続エラーは画面内に表示する。</p>
+    </section>
+
+    <section id="api">
+      <h2>12. API一覧</h2>
+      <table><thead><tr><th>Method</th><th>Path</th><th>用途</th></tr></thead><tbody>
+        <tr><td>GET / POST</td><td><code>/api/data-sources</code></td><td>一覧 / 登録</td></tr>
+        <tr><td>POST</td><td><code>/api/data-sources/test-connection</code></td><td>接続テスト</td></tr>
+        <tr><td>GET / PUT / DELETE</td><td><code>/api/data-sources/:id</code></td><td>詳細 / 更新 / 削除</td></tr>
+        <tr><td>GET / PUT</td><td><code>/api/settings</code></td><td>基本設定取得 / 更新</td></tr>
+        <tr><td>GET</td><td><code>/api/data-sources/:id/summary</code></td><td>サマリ</td></tr>
+        <tr><td>GET</td><td><code>/api/data-sources/:id/data-objects</code></td><td>DataObject一覧</td></tr>
+        <tr><td>GET</td><td><code>/api/data-sources/:id/data-object-structure</code></td><td>ObjectStructure</td></tr>
+        <tr><td>POST</td><td><code>/api/data-sources/:id/data-object-records</code></td><td>ObjectDataResult</td></tr>
+        <tr><td>POST</td><td><code>/api/data-sources/:id/redis/keys</code></td><td>Redis key検索</td></tr>
+        <tr><td>GET</td><td><code>/api/data-sources/:id/redis/key</code></td><td>Redis key詳細</td></tr>
+        <tr><td>POST</td><td><code>/api/data-sources/:id/query</code></td><td>クエリ実行</td></tr>
+        <tr><td>GET / POST</td><td><code>/api/data-sources/:id/saved-queries</code></td><td>保存済みクエリ一覧 / 登録</td></tr>
+      </tbody></table>
+      <p>後方互換aliasとして <code>objects</code>、<code>object-structure</code>、<code>object-data</code> も実装済み。</p>
+    </section>
+
+    <section id="security">
+      <h2>13. 非機能・安全性</h2>
+      <ul>
+        <li>API契約は <code>/api</code> 配下に閉じる。</li>
+        <li>接続テストやクエリ実行時に認証情報をログへ出さない。</li>
+        <li>接続先DBの認証情報は平文保存しない方針。</li>
+        <li>SSHトンネル確立処理はDBドライバ実装から分離する。</li>
+        <li>クエリ実行ではtimeout、最大取得件数、read-only mode、履歴保存範囲を考慮する。</li>
+        <li>サマリ等の補助情報は、権限不足や未対応をタブ全体のエラーにしない。</li>
+        <li>配布バイナリではSPA routing fallbackと <code>embed.FS</code> を考慮する。</li>
+      </ul>
+      <p class="note"><span class="status-warn">既知の方針未達:</span> 現状は <code>config.json</code> の <code>datasources[].password</code> にパスワードを平文保存している。暗号化または秘密情報ストア連携が必要。</p>
+    </section>
+
+    <section id="future">
+      <h2>14. 未対応・将来計画</h2>
+      <ul>
+        <li>初期ユーザー、ログイン、ロール制御</li>
+        <li>read-only mode、ユーザー別権限、サーバー側クエリ履歴</li>
+        <li>SSHトンネル</li>
+        <li>データ編集</li>
+        <li>サマリ情報の定期取得とグラフ監視</li>
+        <li>ER図の部分表示、レイアウト保存、画像/SVG出力、NoSQL参照推定</li>
+        <li>Valkey、AWS SQS、Elasticsearch / OpenSearch、Cassandra</li>
+      </ul>
+      <p>SQSはメッセージ受信の副作用、Redis/Valkeyは大量key走査、各追加ドライバ・サーバーはライセンスを個別に確認する。</p>
+    </section>
+
+    <section id="development">
+      <h2>15. 開発・検証</h2>
+      <h3>主要コマンド</h3>
+      <pre><code>make dev
+make build
+make build-darwin-arm64
+make seed-sample
+make clean</code></pre>
+      <h3>環境変数</h3>
+      <table><thead><tr><th>変数</th><th>既定値</th><th>Compose</th></tr></thead><tbody>
+        <tr><td><code>APP_HTTP_ADDR</code></td><td><code>:8080</code></td><td><code>:3000</code></td></tr>
+        <tr><td><code>APP_CONFIG_PATH</code></td><td><code>config.json</code></td><td><code>/workspace/config.json</code></td></tr>
+        <tr><td><code>APP_INTERNAL_DB_DSN</code></td><td><code>data/app.db</code></td><td><code>/opt/app/data/app.db</code></td></tr>
+      </tbody></table>
+      <h3>変更後の検証</h3>
+      <ul><li>フロントエンド: <code>npm run check</code></li><li>バックエンド: <code>gofmt</code>、<code>go test ./...</code></li></ul>
+    </section>
+
+    <footer>
+      <p>原典: <code>SPEC/data-source-management.md</code>、<code>summary-tab.md</code>、<code>console-tab.md</code>、<code>data-tab.md</code>、<code>structure-tab.md</code>、<code>er-diagram-tab.md</code>、<code>ui-components.md</code>、<code>database-support.md</code></p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

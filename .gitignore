@@ -9,6 +9,7 @@ backend/tmp/
 backend/internal/infrastructure/static/frontend_dist/*
 !backend/internal/infrastructure/static/frontend_dist/.gitkeep
 data/*
+config.json
 
 docker/frontend/home/.npm
 docker/frontend/home/.bash_history
